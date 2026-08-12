@@ -1,0 +1,8 @@
+{% extends "operations/base.html" %}
+{% block title %}새 반품 접수{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h2 style="margin:0">새 반품 접수</h2><p>검증된 고객 주문 품목만 선택할 수 있습니다.</p></div></div>
+<section class="card">
+  <form method="post">{% csrf_token %}{{ form.as_p }}<div class="actions"><button class="btn" type="submit">반품 접수</button><a class="btn secondary" href="{% url 'returns-operations:dashboard' %}">취소</a></div></form>
+</section>
+{% endblock %}

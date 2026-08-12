@@ -1,0 +1,16 @@
+{
+  "company_prefix": "(유진)",
+  "name_aliases": {
+    "전현민": "천현민",
+    "서향규": "서형규"
+  },
+  "highlight_names": [
+    "김백용",
+    "김건우"
+  ],
+  "time_tolerance_minutes": 0,
+  "attendance_template_sheet": "출근부찐",
+  "caps_template_sheet": "",
+  "formula_mode": "xlookup",
+  "max_file_size_mb": 25
+}

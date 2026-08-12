@@ -1,0 +1,29 @@
+{% extends "operations/base.html" %}
+{% block content %}
+<div class="toolbar">
+  <div><h2 style="margin:0">반품 현황</h2><p>최근 100건 · 상세 화면에서 다음 단계로 진행할 수 있습니다.</p></div>
+  <div class="actions">
+    <form method="post" action="{% url 'returns-operations:process-outbox' %}">{% csrf_token %}<button class="btn secondary" type="submit">Outbox 처리</button></form>
+    <a class="btn" href="{% url 'returns-operations:create' %}">새 반품 접수</a>
+  </div>
+</div>
+<section class="card">
+  <table>
+    <thead><tr><th>접수일</th><th>주문</th><th>상태</th><th>예상 환불</th><th>승인/최종</th><th></th></tr></thead>
+    <tbody>
+    {% for item in returns %}
+      <tr>
+        <td>{{ item.created_at|date:"Y-m-d H:i" }}</td>
+        <td>{{ item.order.external_order_id }}</td>
+        <td><span class="status">{{ item.get_status_display }}</span></td>
+        <td>{{ item.expected_refund_amount }}</td>
+        <td>{{ item.approved_refund_amount|default:"-" }} / {{ item.final_refund_amount|default:"-" }}</td>
+        <td><a class="btn secondary" href="{% url 'returns-operations:detail' item.id %}">열기</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6">등록된 반품이 없습니다. 먼저 데모 주문을 준비하거나 반품을 접수하세요.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

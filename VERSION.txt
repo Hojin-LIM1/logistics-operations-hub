@@ -1,0 +1,8 @@
+Logistics Operations Hub 0.2.0 Portfolio Preview
+Integration type: single-PC modular desktop hub
+Build date: 2026-08-10
+Included modules:
+- LogisticsOfficeAutomation Python v3.0.0a1
+- Return Automation Backend v0.2.3
+- PMS-EzAdmin Inbound Reconcile v1.0.5
+- X-band Return ESP32 PoC 2026-08-06

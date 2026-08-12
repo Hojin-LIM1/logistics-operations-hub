@@ -1,0 +1,9 @@
+{% extends "operations/base.html" %}
+{% block title %}로그인 · 반품 운영 콘솔{% endblock %}
+{% block content %}
+<section class="card" style="max-width:560px;margin:40px auto">
+  <h2>운영자 로그인</h2>
+  <p>로컬 PC에 등록된 운영자 계정으로 로그인하세요.</p>
+  <form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">로그인</button></form>
+</section>
+{% endblock %}

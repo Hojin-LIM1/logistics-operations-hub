@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}반품 운영 콘솔{% endblock %}</title>
+  <style>
+    :root { --navy:#17324d; --blue:#176b87; --mint:#64ccc5; --paper:#f4f7f8; --ink:#17212b; --line:#d9e2e7; --danger:#b42318; --warning:#a15c00; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:"Malgun Gothic","Noto Sans KR",sans-serif; }
+    header { background:var(--navy); color:white; padding:18px 28px; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+    header h1 { margin:0; font-size:22px; }
+    header p { margin:4px 0 0; color:#c9d8e4; font-size:13px; }
+    nav { display:flex; align-items:center; gap:10px; }
+    nav a, nav button { color:white; background:transparent; border:1px solid #7790a5; border-radius:8px; padding:9px 13px; text-decoration:none; cursor:pointer; }
+    main { max-width:1180px; margin:0 auto; padding:28px; }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:20px; }
+    .card { background:white; border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:0 5px 18px rgba(23,50,77,.06); margin-bottom:18px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+    .metric { border-left:4px solid var(--mint); padding:10px 14px; background:#f8fbfb; }
+    .metric small { display:block; color:#687986; margin-bottom:5px; }
+    .metric strong { font-size:18px; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:13px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    th { color:#536675; font-size:13px; }
+    .btn { display:inline-block; border:0; border-radius:9px; padding:11px 16px; background:var(--blue); color:white; text-decoration:none; cursor:pointer; font-weight:700; }
+    .btn.secondary { background:white; color:var(--navy); border:1px solid #9eb0bc; }
+    .btn.danger { background:var(--danger); }
+    .actions { display:flex; flex-wrap:wrap; gap:9px; }
+    .status { display:inline-block; border-radius:999px; padding:6px 10px; background:#e8f6f5; color:#145f5b; font-size:12px; font-weight:700; }
+    .message { padding:13px 16px; border-radius:9px; margin-bottom:12px; background:#e8f6f5; }
+    .message.error { background:#feeceb; color:var(--danger); }
+    form p { display:grid; grid-template-columns:minmax(150px,220px) 1fr; align-items:start; gap:14px; margin:14px 0; }
+    input, select, textarea { width:100%; border:1px solid #aebdc7; border-radius:8px; padding:11px; background:white; }
+    textarea { min-height:90px; }
+    .helptext, .errorlist { color:var(--danger); font-size:12px; }
+    @media (max-width:720px) { header{align-items:flex-start;flex-direction:column} main{padding:16px} form p{grid-template-columns:1fr} .toolbar{align-items:flex-start;flex-direction:column} }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>반품 운영 콘솔</h1><p>접수 · 회수 · 검수 · 환불 상태를 한 흐름으로 관리합니다.</p></div>
+    {% if request.user.is_authenticated %}
+      <nav>
+        <a href="{% url 'returns-operations:dashboard' %}">대시보드</a>
+        <a href="{% url 'returns-operations:create' %}">반품 접수</a>
+        <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button type="submit">로그아웃</button></form>
+      </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
