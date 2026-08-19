@@ -1,18 +1,24 @@
-# Build information
+# Build Information
 
-- Build date: 2026-08-10
-- Target: Windows, .NET Framework 4.x, Python 3.12
-- Hub file version: 0.2.0.0
-- Inbound file version: 1.0.5.0
+- Product: PMS Inventory Operations Hub
+- Version: 0.3.0 Inventory & Expiry Preview
+- Package date: 2026-08-19 (Asia/Seoul)
+- Target: Windows 10/11, single PC
+- Runtime: Python 3.12, Django 5.2, Waitress 1 thread, SQLite `BEGIN IMMEDIATE`
+- Desktop shell: .NET Framework WinForms
+- Included modules: PMS inventory, ledger/lookup, inbound, expiry analysis, returns/refunds
+- Excluded from product core: attendance automation, X-band firmware
 
-## Rebuild
+## Release verification
 
-```powershell
-cmd /c launcher-source\build.cmd
-cmd /c modules\inbound\source\test.cmd
-cmd /c modules\inbound\source\build.cmd
-```
+- Ruff: passed
+- Django check and migration drift check: passed
+- Python tests: 103 passed, 9 strict security xfailed
+- Security tests: 21 passed, 9 strict xfailed
+- Security review: 1 High, 5 Medium, 4 Low, 1 Info finding
+- Real expiry workbook smoke: 8,176 observations, 0 parser issues
+- Inbound reconciliation: 447 checks, UI smoke, 1,500 × 1,500 stress passed
+- Desktop launcher build and `--self-test`: passed
+- Waitress start, semantic health, database query, safe stop: passed
 
-입고 실행파일을 재빌드한 뒤 `modules\inbound\source\PMS-EzAdmin_InboundReconcile.exe`를 `modules\inbound\PMS-EzAdmin_입고대조.exe`로 복사한다. `BUILD-MANIFEST.sha256`은 이번 배포 실행파일과 대응 소스의 해시를 기록한다.
-
-현재 작업은 독립 zip 원본을 기반으로 수행되어 Git commit SHA가 없다. 따라서 존재하지 않는 커밋 식별자를 꾸미지 않고 파일 해시를 재현성 증적으로 사용한다.
+`BUILD-MANIFEST.sha256` contains the SHA-256 of every packaged file except the manifest itself.

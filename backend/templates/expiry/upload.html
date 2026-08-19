@@ -1,0 +1,9 @@
+{% extends "operations/base.html" %}
+{% block title %}유통기한 표본 반영{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h2>유통기한 표본 엑셀 반영</h2><p>기존 자동화본의 표본 시트를 읽어 내부 관측 이력과 자동 판정을 생성합니다.</p></div></div>
+<section class="card" style="max-width:860px">
+  <p class="muted">'유통기한_표본' 시트를 우선 읽습니다. 필수 열은 상품코드·입고일·유통기한이며, 같은 표본키는 다시 올려도 중복 생성되지 않습니다. 날짜가 0·빈값·오류인 행은 제외하고 건수를 알립니다.</p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">표본 분석 시작</button></form>
+</section>
+{% endblock %}

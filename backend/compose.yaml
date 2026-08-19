@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: pms_inventory
+      POSTGRES_USER: pms_inventory
+      POSTGRES_PASSWORD: pms_inventory
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pms_inventory -d pms_inventory"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - pms-inventory-db:/var/lib/postgresql/data
+
+  web:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings
+      DJANGO_DEBUG: "true"
+      DJANGO_SECRET_KEY: local-compose-secret
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_ENGINE: postgresql
+      DB_NAME: pms_inventory
+      DB_USER: pms_inventory
+      DB_PASSWORD: pms_inventory
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+
+volumes:
+  pms-inventory-db:

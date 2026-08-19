@@ -1,43 +1,39 @@
-# Local configuration and secrets
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-
-# Runtime data
-*.sqlite3
-*.db
+.runtime/
+.integration-data/
 runtime/
 logs/
-media/
-staticfiles/
 outputs/
-
-# Python
+*.pid
+*.log
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+.pytest-tmp*/
 .mypy_cache/
 .ruff_cache/
 .venv/
 .uv-cache/
 build/
 dist/
-*.spec
-
-# .NET and generated test binaries
+.coverage
+coverage.xml
+.test-temp*/
+*.sqlite3
+*.db
+backend/staticfiles/
+backend/media/
+.env
+.env.*
+!**/.env.example
+*.secret
+*.pem
+*.key
 bin/
 obj/
 *.pdb
 modules/inbound/source/InboundReconcile.Tests.exe
-modules/inbound/source/PMS-EzAdmin_InboundReconcile.exe
-
-# PlatformIO
 .pio/
-
-# IDE and OS metadata
 .idea/
 .vs/
 .vscode/.browse.c_cpp.db*

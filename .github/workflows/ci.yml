@@ -10,77 +10,43 @@ permissions:
   contents: read
 
 jobs:
-  attendance:
-    name: Attendance / Python ${{ matrix.python-version }}
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.11", "3.12"]
-    defaults:
-      run:
-        working-directory: modules/attendance
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: modules/attendance/pyproject.toml
-      - name: Install
-        run: python -m pip install --upgrade pip ".[dev]"
-      - name: Unit and regression tests
-        run: python -W error::ResourceWarning -m unittest discover -s tests -v
-      - name: Ruff lint and format
-        run: python -m ruff check src tests; python -m ruff format --check src tests
-      - name: Mypy strict
-        run: python -m mypy src
-
-  returns:
-    name: Returns / Django
+  backend:
+    name: Inventory, returns, and expiry / Python 3.12
     runs-on: windows-latest
     defaults:
       run:
-        working-directory: modules/returns
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: modules/returns/pyproject.toml
+          cache-dependency-path: backend/pyproject.toml
       - name: Install
         run: python -m pip install --upgrade pip ".[dev]"
       - name: Tests
-        run: python -m pytest
-      - name: Ruff lint
+        run: python -m pytest -q
+      - name: Django checks
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+      - name: Ruff
         run: python -m ruff check .
+      - name: Dependency consistency
+        run: python -m pip check
 
   windows-build:
-    name: WinForms build and inbound tests
+    name: WinForms launcher and inbound reconciliation
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inbound tests
+      - name: Inbound unit, UI smoke, and stress tests
         shell: cmd
         run: modules\inbound\source\test.cmd
       - name: Launcher build
         shell: cmd
         run: launcher-source\build.cmd
-
-  xband-native:
-    name: XBand native tests
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: modules/xband-firmware
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Install PlatformIO
-        run: python -m pip install platformio==6.1.19
-      - name: Native tests
-        run: pio test -e native
+      - name: Launcher self-test
+        shell: cmd
+        run: PMSInventoryHub.exe --self-test

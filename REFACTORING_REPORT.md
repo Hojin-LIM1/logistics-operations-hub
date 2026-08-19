@@ -1,60 +1,33 @@
-# Refactoring Report
+# New Backbone Refactoring Report
 
-## 결론
+## 변경 이유
 
-이번 변경으로 프로젝트는 ‘실행 버튼만 모은 v1.0.0’에서 **운영 계약과 검증 증적을 갖춘 0.2.0 포트폴리오 프리뷰**로 정리됐다. 네 하위 시스템을 한 프로세스로 합치지는 않았으며, 이를 의도적인 장애·기술 경계로 문서화했다.
+기존 통합 앱은 출퇴근, 반품, 입고 대조, X밴드를 한 런처에 모은 도구 모음이었습니다. 새 버전은 앞으로 재고 관련 기능이 누적될 수 있도록 제품의 중심을 PMS와 재고 원장으로 바꿨습니다.
 
-## 리뷰 대응
+## 구조 변화
 
-### SQLite와 `select_for_update`
+| 이전 | 새 버전 |
+|---|---|
+| 여러 독립 프로그램 실행이 중심 | PMS 기준값과 재고 원장이 중심 |
+| 출퇴근/X밴드 포함 | 핵심 범위에서 제외 |
+| 반품 결과가 재고와 분리 | 검수 반품을 `RETURN_RESTOCK` 이벤트로 연결 |
+| 입고 대조 결과가 Excel로 끝남 | 일치 결과를 `INBOUND` 이벤트로 연결 |
+| 반품 전용 백엔드 | 재고·입고·반품 modular monolith |
+| 일반 200 health check | service identity + DB query 검사 |
+| 실행 이력 무제한 append | 10MB/5세대 rotation + request ID |
 
-리뷰 지적대로 SQLite에서 `select_for_update()`는 행 잠금이 아니다. 이를 주석만 추가해 덮지 않고 로컬 실행 프로필을 별도로 만들었다.
+## 이전 리뷰 반영
 
-- Waitress thread 1
-- SQLite `BEGIN IMMEDIATE`, timeout 20초
-- loopback 바인딩
-- 외부 worker 없음
-- 다중 worker 전환 시 PostgreSQL 테스트를 출시 게이트로 명시
+- SQLite에서 `select_for_update()`가 실제 행 잠금인 것처럼 보였던 모순을 문서와 실행 계약으로 해소
+- 로컬은 single process/single thread/`BEGIN IMMEDIATE`로 강제
+- production profile은 PostgreSQL이 아니면 fail-fast
+- 앱 버전을 실제 성숙도에 맞춰 `0.1.0 Portfolio Preview`로 설정
+- 구형 `HttpWebRequest` 대신 launcher에서 `HttpClient` 사용
+- 런처에서 UI, 서버 health, PowerShell process orchestration만 담당하고 Serial/출퇴근 책임 제거
+- Health 응답의 의미를 검증하고 stop 스크립트의 PID/port/service 검증 유지
 
-이 보장은 PostgreSQL 행 잠금과 동일하다고 주장하지 않는다.
+## 남은 경계
 
-### 죽은 production 설정과 DEBUG
-
-단독 PC 스크립트는 `config.settings_local`을 명시적으로 사용한다. `DEBUG=False`, 설치별 48-byte 무작위 Secret Key, 외부 데이터 폴더를 강제한다. `settings_production`은 HTTPS/PostgreSQL 서버형 확장을 위한 별도 프로필로 문서화했다.
-
-### 통합 수준과 버전
-
-버전을 `0.2.0 Portfolio Preview`로 낮췄다. 런처+모듈형 데스크톱 허브라는 실제 통합 수준과 각 하위 모듈의 alpha/PoC 상태를 README에 명시했다.
-
-### 런처 책임
-
-공통 JSONL 실행 이력 저장소를 `RunHistory.cs`로 분리하고, 모듈/작업/상태/실행 ID를 한 화면에서 조회하게 했다. `HttpWebRequest`는 `HttpClient`로 교체했다. 프로세스·Serial 오케스트레이터의 추가 분리는 후속 기술 부채로 남겼다.
-
-### 반품 사용 가능성
-
-기존 서비스 계층을 직접 호출하는 운영 UI를 추가했다. 접수부터 Mock PG 환불 완료까지 브라우저에서 실제로 수행했다. 모델을 직접 수정하는 우회 UI는 만들지 않았다.
-
-### 입고 정확성과 성능
-
-- 원본 내용 SHA-256 중복 차단
-- EzAdmin 기준일 중복 차단
-- 내부 `작업일자`와 파일명 기준일 교차 검증
-- 복합키 인덱스로 매칭 성능 개선
-- 실행/내보내기 공통 이력 연결
-
-### X밴드 안전성
-
-- 실물 빌드의 상태 조작용 시뮬레이션 명령 차단
-- 시리얼 입력 길이 128자 제한
-- 성공 반납 상태를 Preferences/NVS에 저장·복원
-- `millis()` wraparound와 처리 중 worker/tag 변경 차단 테스트 추가
-
-단, 현재 PC에 PlatformIO/GCC가 없어 변경 후 컴파일·실물 검증은 완료하지 못했다.
-
-## 포트폴리오에서 설명할 핵심
-
-1. 왜 언어를 통일하지 않고 장애 경계를 보존했는가
-2. SQLite 로컬 프로필과 PostgreSQL 서버 프로필의 보장 차이는 무엇인가
-3. 실행 이력에서 개인정보를 어떻게 최소화했는가
-4. 입고 전수 탐색을 어떤 키로 인덱싱했고 기존 매칭 우선순위를 어떻게 보존했는가
-5. 검증하지 못한 하드웨어 리스크를 출시 판단에서 어떻게 격리했는가
+- 입고 C# 앱과 백엔드 사이 연결은 결과 파일 adapter 방식입니다. API 직접 전송은 다음 단계입니다.
+- 로컬 SQLite는 다중 writer를 지원하는 배포가 아닙니다.
+- 실제 PMS API, 실 PG/택배, 조직 SSO는 mock/수동 경계입니다.

@@ -1,0 +1,9 @@
+{% extends "operations/base.html" %}
+{% block title %}유통기한 판정 정책{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h2>유통기한 판정 정책</h2><p>{{ warehouse }} 창고 · 엑셀 기본값은 3개월, 최소 3표본, 냉장/상온 허용 45일입니다.</p></div><a class="btn secondary" href="{% url 'expiry:dashboard' %}">분석으로 돌아가기</a></div>
+<section class="card" style="max-width:860px">
+  <form method="post">{% csrf_token %}<input type="hidden" name="warehouse" value="{{ warehouse }}">{{ form.as_p }}<button class="btn" type="submit">정책 저장 및 재판정</button></form>
+  <p class="muted">잔여기간 부족 판정은 납품 계약·상품군별 최소 잔존기한 정책이 확정되기 전까지 기본 비활성입니다. 활성화하면 공식 기준 대비 잔여비율 또는 최소 잔여일수 중 하나라도 미달할 때 검토 대상으로 표시합니다.</p>
+</section>
+{% endblock %}

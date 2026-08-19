@@ -1,0 +1,20 @@
+{% extends "operations/base.html" %}
+{% block title %}유통기한 검토{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h2>유통기한 검토</h2><p>{{ assessment.observation.sku }} · {{ assessment.observation.product_name }}</p></div><a class="btn secondary" href="{% url 'expiry:dashboard' %}">목록</a></div>
+<section class="grid" style="margin-bottom:18px">
+  <div class="metric"><small>자동 판정</small><strong style="font-size:18px">{{ assessment.get_automatic_status_display }}</strong></div>
+  <div class="metric"><small>현재 잔여일</small><strong>{{ assessment.observation.remaining_days }}</strong></div>
+  <div class="metric"><small>표본 중앙값</small><strong>{{ assessment.sample_median_days|default:"-" }}</strong></div>
+  <div class="metric"><small>표본 최댓값</small><strong>{{ assessment.sample_max_days|default:"-" }}</strong></div>
+  <div class="metric"><small>공식 환산일수</small><strong>{{ assessment.declared_days|default:"-" }}</strong></div>
+</section>
+<section class="card"><h3>판정 근거</h3><div class="table-wrap"><table><tbody>
+  <tr><th>입고일 / 유통기한</th><td>{{ assessment.observation.received_on|date:"Y-m-d" }} / {{ assessment.observation.expiration_on|date:"Y-m-d" }}</td></tr>
+  <tr><th>온도 / 로케이션</th><td>{{ assessment.observation.get_temperature_display }} / {{ assessment.observation.location|default:"-" }}</td></tr>
+  <tr><th>표본수 / 중앙값 / 최대</th><td>{{ assessment.sample_count }} / {{ assessment.sample_median_days|default:"-" }} / {{ assessment.sample_max_days|default:"-" }}</td></tr>
+  <tr><th>공식 기준</th><td>{% if assessment.reference %}{{ assessment.reference.official_product_name }} · {{ assessment.reference.declared_text }} · {{ assessment.reference.get_match_method_display }}{% else %}<a href="{% url 'expiry:reference-lookup' %}?warehouse={{ assessment.observation.warehouse|urlencode }}&sku={{ assessment.observation.sku|urlencode }}&product_name={{ assessment.observation.product_name|urlencode }}">공식 기준 연결</a>{% endif %}</td></tr>
+  <tr><th>원본</th><td>{{ assessment.observation.source_name }} / {{ assessment.observation.source_sheet }} {{ assessment.observation.source_row }}행</td></tr>
+</tbody></table></div></section>
+<section class="card" style="max-width:860px"><h3>담당자 검토</h3><form method="post" action="{% url 'expiry:review' assessment.observation_id %}">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">검토 결과 저장</button></form></section>
+{% endblock %}
