@@ -1,81 +1,72 @@
 # Architecture
 
-## 1. 통합 방식
+## 제품 경계
 
-`Logistics Operations Hub`는 런처가 모듈의 수명주기와 공통 실행 이력을 관리하는 모듈형 데스크톱 허브다.
-
-```text
-WinForms Hub
-├─ Python 출퇴근 GUI ── openpyxl/pandas
-├─ Waitress(1 thread) ── Django 반품 모듈 ── external SQLite
-├─ C# 입고 대조 EXE ── Excel COM
-└─ SerialPort ── ESP32 X밴드 펌웨어
-             └─ common JSONL execution history
-```
-
-네 모듈을 한 런타임으로 재작성하지 않은 이유는 다음과 같다.
-
-- Excel COM과 ESP32 펌웨어는 프로세스·장비 장애 경계가 다르다.
-- 기존 검증된 도메인 로직을 언어 변환하면서 생기는 회귀 위험이 통합 이득보다 크다.
-- 모듈 하나가 실패해도 나머지 업무와 런처는 계속 사용할 수 있어야 한다.
-- 포트폴리오의 목표는 기술 스택 통일이 아니라 경계, 운영 계약, 검증 가능성을 보여주는 것이다.
-
-## 2. 로컬 데이터와 실행 이력
-
-반품 DB, 서버 로그, 설치별 Secret Key, 공통 이력은 기본적으로 아래에 저장한다.
+`PMS Inventory Operations Hub`는 PMS를 공식 기준 재고로 보는 로컬 modular monolith입니다. 독립 실행형 C# 입고 대조기는 Excel COM 어댑터로 유지하고, 운영 상태와 재고 원장은 Django 백엔드가 소유합니다.
 
 ```text
-%LocalAppData%\LogisticsOperationsHub
-├─ returns.sqlite3
-├─ local.secret
-├─ logs\
-└─ history\
-   ├─ launcher.jsonl
-   ├─ attendance.jsonl
-   ├─ returns.jsonl
-   └─ inbound.jsonl
+PMS 전체 스냅샷 ──> 기준 재고(Position.pms_quantity)
+                           │
+입고 대조 결과 ──> INBOUND │
+반품 검수 완료 ──> RETURN  ├──> 불변 InventoryMovement ──> 현재 예상 재고
+수동/출고/이동 ──> EVENT   │
+                           │
+다음 PMS 스냅샷 ───────────┴──> ReconciliationLine(차이) + 새 기준점
+
+입고/표본 엑셀 ──> ExpiryObservation ──> 내부 중앙값/최댓값 ─┐
+식약처 I1250 ────> ShelfLifeReference(검증 완료만) ──────────┼─> ExpiryAssessment
+창고별 정책 ─────> ExpiryPolicy ─────────────────────────────┘
 ```
 
-`LOGISTICS_DATA_DIR`와 `LOGISTICS_HISTORY_DIR`로 테스트·휴대형 환경을 분리할 수 있다. 이력 스키마는 `schema_version`, `event_id`, `timestamp`, `run_id`, `module`, `action`, `status`, `summary`, `host`, `app_version`을 공통 필드로 사용한다.
+## 모듈
 
-출퇴근 이력은 전체 경로, 작업자 이름, 출퇴근 시각을 저장하지 않는다. 입력 파일명과 SHA-256, 집계 건수만 기록한다. 반품 이력도 고객 식별자나 사유 원문을 기록하지 않는다.
+| 모듈 | 책임 | 소유 데이터 |
+|---|---|---|
+| `inventory` | PMS import, 재고키, 현재 projection, 원장, 대조 | `PmsImportBatch`, `InventoryItem`, `InventoryPosition`, `InventoryMovement` |
+| `expiry` | 유통기한 표본, 통계 판정, 공식 기준 매핑, 사람 검토 | `ExpiryObservation`, `ExpiryAssessment`, `ShelfLifeReference`, `ExpiryPolicy` |
+| `returns` | 반품 접수와 상태 전이 | `ReturnRequest`, `ReturnItem`, `ReturnStatusHistory` |
+| `refunds` | 환불 계산과 멱등 실행 | `Refund` |
+| `outbox` | 외부 효과의 재시도 가능한 전달 | `OutboxEvent` |
+| `audit` | 운영 명령 감사 | `AuditLog` |
+| C# inbound adapter | PMS/EzAdmin Excel 대조와 결과 생성 | 백엔드 데이터를 직접 소유하지 않음 |
 
-## 3. SQLite 동시성 계약
+## 불변식
 
-로컬 반품 프로필은 다음 조건에서만 지원한다.
+1. PMS 전체 스냅샷이 없는 재고키에는 이벤트를 기록할 수 없다.
+2. `expected_quantity = pms_quantity + pending_delta`이다.
+3. 원장 이벤트는 update/delete할 수 없다. 정정은 반대 부호의 `REVERSAL` 이벤트다.
+4. 동일 입고 파일/행과 동일 반품 품목은 멱등성 키로 한 번만 반영된다.
+5. 새 PMS 스냅샷은 직전 예상값과 실제값의 차이를 남긴 뒤 새 기준점이 된다.
+6. PMS 전체 스냅샷에 없는 기존 재고키는 0으로 간주한다.
+7. 상품명 검색 결과만으로 공식 소비기한 기준을 자동 확정하지 않는다.
+8. 공식 기준은 품목제조보고번호·바코드 또는 담당자 증빙 확인을 거친 `VERIFIED` 매핑만 판정에 사용한다.
+9. 외부 API 장애는 입고/재고 원장 트랜잭션을 실패시키지 않는다. 입고는 마지막 검증 기준 또는 내부 표본만 사용한다.
 
-- 한 대의 PC
-- `127.0.0.1` loopback 바인딩
-- Waitress worker thread 1개
-- SQLite `transaction_mode=IMMEDIATE`, timeout 20초
-- 별도 Celery worker나 두 번째 Django 서버 없음
+## 트랜잭션 경계
 
-SQLite는 `SELECT ... FOR UPDATE` 행 잠금을 지원하지 않는다. 따라서 로컬 프로필의 안전성은 행 잠금이 아니라 단일 요청 실행과 SQLite write transaction 직렬화에 의존한다. 코드의 `select_for_update()`는 PostgreSQL 프로필에서만 실제 행 잠금이 된다.
+- PMS import: batch, snapshot, reconciliation, position reset을 하나의 transaction으로 처리
+- 재고 이벤트: idempotency 확인, movement append, position projection 갱신, audit append를 하나의 transaction으로 처리
+- 반품 재입고: 한 반품의 모든 품목을 하나의 transaction으로 처리
+- 입고 파일 반영: 파일의 모든 일치 행을 하나의 transaction으로 처리
+- 유통기한 표본 반영: 표본 관측, 통계 스냅샷, 감사 이력을 하나의 transaction으로 처리
 
-다중 사용자·다중 worker·외부 API 배포로 범위를 확장할 때는 PostgreSQL 전환 및 동시성 통합 테스트를 출시 게이트로 둔다. `config.settings_production`은 그 서버형 프로필을 위한 별도 설정이며 로컬 실행 스크립트에서는 사용하지 않는다.
+## 동시성 계약
 
-## 4. 반품 수직 흐름
+로컬 배포는 한 PC, 한 Waitress process, 1 thread, SQLite `transaction_mode=IMMEDIATE`입니다. SQLite의 `select_for_update()`는 행 잠금이 아니므로 로컬 안전성은 단일 writer 실행 계약에서 나옵니다. 시작 스크립트가 이 실행 형태를 강제합니다.
 
-운영 UI는 도메인 서비스를 우회해 모델을 직접 수정하지 않는다.
+프로덕션 프로필은 PostgreSQL만 허용합니다. `DB_ENGINE=postgresql`이 아니면 `ImproperlyConfigured`로 실패해 코드의 잠금 모델과 실제 DB 기능이 어긋나는 배포를 막습니다.
 
-```text
-Requested → Approved → Pickup requested → In transit
-          → Received → Inspected → Refund pending → Completed
-```
+## 보안 경계
 
-접수, 상태 전이, 환불 계산·요청, Outbox 처리는 기존 서비스 계층을 호출한다. 멱등키, 상태 전이 권한, 환불 상한, Outbox 성공/실패 기록도 동일 경계를 통과한다.
+- loopback 전용 바인딩
+- 설치별 384-bit 랜덤 Django secret
+- DEBUG 비활성화
+- CSRF/session cookie hardening
+- 역할 기반 재고 명령: `WAREHOUSE`, `ADMIN`
+- 요청 ID를 response, audit, JSONL 실행 이력에 전달
+- Health check가 서비스 identity와 DB query를 함께 검증
+- JSONL 실행 이력은 10MB 단위, 최대 5개 백업으로 회전
 
-## 5. 장애 격리와 검증
+## 확장 지점
 
-- 이력 파일 쓰기 실패는 실제 Excel/반품 업무 결과를 롤백하지 않는다.
-- 출퇴근 결과는 임시 파일을 거친 뒤 네 산출물을 트랜잭션처럼 게시한다.
-- 입고는 원본을 읽기 전용으로 처리하고 날짜·내용 중복을 fail-closed로 차단한다.
-- X밴드는 태그 인식만으로 반납 완료하지 않고 제한 시간 내 물리 투입을 요구한다.
-- 실행파일과 소스의 SHA-256은 `BUILD-MANIFEST.sha256`으로 연결한다.
-
-## 6. 남은 기술 부채
-
-- 실제 PostgreSQL에서 환불 경쟁 요청과 Outbox `SKIP LOCKED`를 검증해야 한다.
-- 실제 PG·택배·OTP adapter 및 재시도 정책이 필요하다.
-- ESP32 변경분은 PlatformIO 도구 체인과 실제 보드에서 재빌드·30회 반복 시험이 필요하다.
-- 런처는 WinForms 특성상 화면 조립 코드가 크다. 실행 이력 저장소는 분리했으나 프로세스/시리얼 오케스트레이터 추가 분리는 후속 범위다.
+추가 기능은 PMS 테이블을 직접 수정하지 않고 `record_movement()`에 새 source adapter와 event type을 연결합니다. 유통기한처럼 수량과 다른 분석 축은 별도 관측/판정 모델을 사용하고 재고 이벤트와 같은 원본 식별자를 공유합니다. 예: 실사 모바일 입력, 출고 취합, 창고 이동, 폐기 승인, PMS API polling. 이 규칙이 새 버전의 뼈대입니다.

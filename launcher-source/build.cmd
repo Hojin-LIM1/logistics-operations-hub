@@ -8,8 +8,7 @@ if not exist "%CSC%" (
   exit /b 1
 )
 
-"%CSC%" /nologo /codepage:65001 /warn:4 /optimize+ /platform:anycpu /target:winexe /out:"..\LogisticsUnifiedApp.exe" /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.Net.Http.dll RunHistory.cs UnifiedLauncher.cs
-
+"%CSC%" /nologo /codepage:65001 /warn:4 /optimize+ /platform:anycpu /target:winexe /out:"..\PMSInventoryHub.exe" /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll /reference:System.Net.Http.dll InventoryHubLauncher.cs
 if errorlevel 1 exit /b 1
-echo Build complete: ..\LogisticsUnifiedApp.exe
+echo Build complete: ..\PMSInventoryHub.exe
 exit /b 0

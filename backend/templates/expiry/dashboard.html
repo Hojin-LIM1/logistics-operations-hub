@@ -1,0 +1,43 @@
+{% extends "operations/base.html" %}
+{% block title %}유통기한 분석 · PMS 재고 운영 허브{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div><h2>유통기한 분석</h2><p>입고 표본 통계와 검증된 공식 소비기한 기준을 함께 비교합니다.</p></div>
+  <div class="actions"><a class="btn secondary" href="{% url 'expiry:policy' %}">판정 정책</a><a class="btn secondary" href="{% url 'expiry:reference-lookup' %}">공식 기준 연결</a><a class="btn" href="{% url 'expiry:upload' %}">표본 엑셀 반영</a></div>
+</div>
+
+<section class="grid" style="margin-bottom:18px">
+  <div class="metric"><small>전체 판정</small><strong>{{ total_count }}</strong></div>
+  <div class="metric danger"><small>긴급 확인</small><strong>{{ urgent_count }}</strong></div>
+  <div class="metric warning"><small>사람 검토</small><strong>{{ review_count }}</strong></div>
+  <div class="metric warning"><small>미검토</small><strong>{{ unreviewed_count }}</strong></div>
+  <div class="metric"><small>정상 범위</small><strong>{{ normal_count }}</strong></div>
+</section>
+
+<section class="card">
+  <form class="filter" method="get">
+    <div><label for="q">상품 검색</label><input id="q" name="q" value="{{ q }}" placeholder="상품코드 또는 상품명"></div>
+    <div><label for="warehouse">창고</label><input id="warehouse" name="warehouse" value="{{ warehouse }}" placeholder="MAIN"></div>
+    <div><label for="status">자동 판정</label><select id="status" name="status"><option value="">전체</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn" type="submit">조회</button>
+  </form>
+</section>
+
+<section class="card">
+  {% if assessments %}
+  <div class="table-wrap"><table><thead><tr><th>입고일</th><th>상품</th><th>구분</th><th>유통기한</th><th class="number">잔여일</th><th class="number">표본/중앙/최대</th><th>공식 기준</th><th>자동 판정</th><th>검토</th></tr></thead><tbody>
+  {% for item in assessments %}<tr>
+    <td>{{ item.observation.received_on|date:"Y-m-d" }}</td>
+    <td><strong>{{ item.observation.sku }}</strong><br><span class="muted">{{ item.observation.product_name|default:"-" }}</span></td>
+    <td>{{ item.observation.get_temperature_display }}<br><span class="muted">{{ item.observation.location|default:"-" }}</span></td>
+    <td>{{ item.observation.expiration_on|date:"Y-m-d" }}</td>
+    <td class="number">{{ item.observation.remaining_days }}</td>
+    <td class="number">{{ item.sample_count }} / {{ item.sample_median_days|default:"-" }} / {{ item.sample_max_days|default:"-" }}</td>
+    <td>{% if item.reference %}{{ item.declared_days|default:"환산불가" }}일<br><span class="muted">{{ item.reference.get_provider_display }}</span>{% else %}<a href="{% url 'expiry:reference-lookup' %}?warehouse={{ item.observation.warehouse|urlencode }}&sku={{ item.observation.sku|urlencode }}&product_name={{ item.observation.product_name|urlencode }}">미연결</a>{% endif %}</td>
+    <td><span class="status status-{{ item.automatic_status|lower }}">{{ item.get_automatic_status_display }}</span></td>
+    <td><a href="{% url 'expiry:detail' item.observation_id %}">{{ item.get_review_status_display }}</a></td>
+  </tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<div class="empty">조건에 맞는 유통기한 판정이 없습니다.</div>{% endif %}
+</section>
+{% endblock %}

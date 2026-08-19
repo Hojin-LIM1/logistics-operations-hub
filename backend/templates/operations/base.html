@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PMS 재고 운영 허브{% endblock %}</title>
+  <style>
+    :root{--navy:#102c3d;--teal:#087f79;--mint:#42c6b7;--ice:#eef6f5;--paper:#f4f7f6;--white:#fff;--ink:#15242c;--muted:#61727b;--line:#d5e1df;--danger:#b42318;--warning:#a15c00;--shadow:0 8px 28px rgba(16,44,61,.08)}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:"Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px}
+    header{background:var(--navy);color:white;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:22px;position:sticky;top:0;z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.14)}
+    .brand{display:flex;align-items:center;gap:13px}.brand-mark{width:44px;height:44px;border-radius:13px;background:var(--mint);color:var(--navy);display:grid;place-items:center;font-weight:900;font-size:17px}.brand h1{margin:0;font-size:20px}.brand p{margin:3px 0 0;color:#bed0d8;font-size:12px}
+    nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav a,nav button{min-height:44px;color:white;background:transparent;border:1px solid #597586;border-radius:10px;padding:11px 14px;text-decoration:none;cursor:pointer;font-weight:700}nav a:hover,nav button:hover{background:#1a4054}
+    main{max-width:1320px;margin:0 auto;padding:28px}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}.toolbar h2{margin:0 0 6px}.toolbar p{margin:0;color:var(--muted)}
+    .card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow);margin-bottom:18px}.card h3{margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}.metric{border:1px solid var(--line);border-top:4px solid var(--mint);border-radius:12px;padding:17px;background:#fbfdfd}.metric small{display:block;color:var(--muted);margin-bottom:8px}.metric strong{font-size:25px}.metric.warning{border-top-color:#f4a640}.metric.danger{border-top-color:var(--danger)}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#536675;font-size:13px;background:#f8fbfa;position:sticky;top:0}.number{text-align:right;font-variant-numeric:tabular-nums}.positive{color:#08735f;font-weight:800}.negative{color:var(--danger);font-weight:800}.muted{color:var(--muted)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:10px;padding:12px 17px;background:var(--teal);color:white;text-decoration:none;cursor:pointer;font-weight:800}.btn.secondary{background:white;color:var(--navy);border:1px solid #91a7b0}.btn.danger{background:var(--danger)}.btn:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;flex-wrap:wrap;gap:9px}.status{display:inline-block;border-radius:999px;padding:6px 10px;background:#e4f5f2;color:#08645d;font-size:12px;font-weight:800}.badge-warning,.status-review_long,.status-review_year_boundary,.status-review_insufficient,.status-review_near_expiry{background:#fff0d8;color:#8a5200}.status-urgent_reference_exceeded,.status-urgent_abnormal_long{background:#feeceb;color:var(--danger)}.status-not_applicable{background:#e9eef0;color:#5f6c73}
+    .message{padding:14px 17px;border-radius:10px;margin-bottom:12px;background:#ddf4ef;border:1px solid #b0dfd6}.message.error{background:#feeceb;color:var(--danger);border-color:#fac7c3}.message.warning{background:#fff3df;color:var(--warning)}.message.info{background:#e7f1f8;color:#275775}
+    form p{display:grid;grid-template-columns:minmax(160px,230px) 1fr;align-items:start;gap:14px;margin:15px 0}label{font-weight:700;padding-top:11px}input,select,textarea{width:100%;min-height:46px;border:1px solid #a7babf;border-radius:9px;padding:11px;background:white;font:inherit}textarea{min-height:92px}.helptext{display:block;color:var(--muted);font-size:12px;margin-top:5px}.errorlist{color:var(--danger);font-size:13px}.filter{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end}.empty{text-align:center;padding:38px;color:var(--muted)}
+    @media(max-width:900px){header{position:static;align-items:flex-start;flex-direction:column}nav{width:100%}nav a,nav form{flex:1}nav button{width:100%}main{padding:18px}.filter{grid-template-columns:1fr 1fr}.toolbar{align-items:flex-start;flex-direction:column}}
+    @media(max-width:600px){.brand p{display:none}nav a{font-size:13px;padding:10px}.filter,form p{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.card{padding:16px}.metric strong{font-size:21px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="brand-mark">PMS</div><div><h1>PMS 재고 운영 허브</h1><p>기준 재고 · 불변 원장 · 입고 · 유통기한 · 반품</p></div></div>
+    {% if request.user.is_authenticated %}
+      <nav>
+        <a href="{% url 'inventory:dashboard' %}">현황</a>
+        <a href="{% url 'inventory:lookup' %}">재고 조회</a>
+        <a href="{% url 'inventory:ledger' %}">재고 원장</a>
+        <a href="{% url 'inventory:pms-import' %}">PMS 반영</a>
+        <a href="{% url 'expiry:dashboard' %}">유통기한</a>
+        <a href="{% url 'returns-operations:dashboard' %}">반품</a>
+        <form method="post" action="{% url 'logout' %}" style="margin:0">{% csrf_token %}<button type="submit">로그아웃</button></form>
+      </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends "operations/base.html" %}
+{% block title %}운영 현황 · PMS 재고 운영 허브{% endblock %}
+{% block content %}
+<div class="toolbar"><div><h2>오늘의 재고 운영</h2><p>PMS 기준값과 이후 재고 이벤트를 한 화면에서 확인합니다.</p></div><div class="actions"><a class="btn secondary" href="{% url 'inventory:inbound-import' %}">입고 결과 반영</a><a class="btn" href="{% url 'inventory:pms-import' %}">PMS 기준 재고 업로드</a></div></div>
+
+<section class="grid" style="margin-bottom:18px">
+  <div class="metric"><small>재고 키</small><strong>{{ position_count }}</strong></div>
+  <div class="metric"><small>현재 예상 수량</small><strong>{{ expected_total }}</strong></div>
+  <div class="metric"><small>PMS 기준 수량</small><strong>{{ pms_total }}</strong></div>
+  <div class="metric warning"><small>미반영 이벤트 재고</small><strong>{{ pending_count }}</strong></div>
+  <div class="metric danger"><small>음수 예상 재고</small><strong>{{ negative_count }}</strong></div>
+</section>
+
+<section class="card">
+  <div class="toolbar"><div><h3>최근 PMS 대조</h3>{% if latest_batch %}<p>{{ latest_batch.warehouse }} · {{ latest_batch.snapshot_at|date:"Y-m-d H:i" }} · {{ latest_batch.source_name }}</p>{% else %}<p>아직 PMS 기준 재고가 없습니다.</p>{% endif %}</div>{% if latest_batch %}<span class="status">{{ latest_batch.row_count }}행</span>{% endif %}</div>
+  {% if discrepancies %}<div class="table-wrap"><table><thead><tr><th>상품코드</th><th>상품명</th><th>로케이션</th><th class="number">직전 예상</th><th class="number">PMS 실제</th><th class="number">차이</th></tr></thead><tbody>{% for line in discrepancies %}<tr><td><strong>{{ line.item.sku }}</strong></td><td>{{ line.item.product_name|default:"-" }}</td><td>{{ line.item.location|default:"-" }}</td><td class="number">{{ line.previous_expected }}</td><td class="number">{{ line.imported_quantity }}</td><td class="number {% if line.variance < 0 %}negative{% else %}positive{% endif %}">{{ line.variance|stringformat:"+d" }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">{% if latest_batch %}최근 PMS 대조 차이가 없습니다.{% else %}PMS 파일을 먼저 업로드하면 재고 운영이 시작됩니다.{% endif %}</div>{% endif %}
+</section>
+
+<section class="card"><div class="toolbar"><div><h3>최근 재고 이벤트</h3><p>기준 재고 이후 발생한 입고·반품·조정 이력입니다.</p></div><a class="btn secondary" href="{% url 'inventory:ledger' %}">원장 전체 보기</a></div>{% if recent_movements %}<div class="table-wrap"><table><thead><tr><th>시각</th><th>유형</th><th>상품코드</th><th>위치</th><th class="number">증감</th><th>근거</th></tr></thead><tbody>{% for movement in recent_movements %}<tr><td>{{ movement.occurred_at|date:"m-d H:i" }}</td><td><span class="status">{{ movement.get_event_type_display }}</span></td><td>{{ movement.item.sku }}</td><td>{{ movement.item.location|default:"-" }}</td><td class="number {% if movement.quantity_delta < 0 %}negative{% else %}positive{% endif %}">{{ movement.quantity_delta|stringformat:"+d" }}</td><td>{{ movement.source_type }} / {{ movement.source_id }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty">기록된 재고 이벤트가 없습니다.</div>{% endif %}</section>
+{% endblock %}
